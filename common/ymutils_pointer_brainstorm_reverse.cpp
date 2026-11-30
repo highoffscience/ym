@@ -55,6 +55,7 @@ template <typename Owner_T> // std::unique_ptr<T>, std::shared_ptr<T>, or raw T*
 class bound
 {
 public:
+   using pointer      = typename std::pointer_traits<Owner_T>::pointer;
    using element_type = typename std::pointer_traits<Owner_T>::element_type;
 
    /// @brief Moves the owner in and guarantees it holds a target.
@@ -233,3 +234,54 @@ int main(void)
 
    return 0;
 }
+
+template <typename T, typename = void>
+struct pointer_traits
+{
+   using pointer      = T*;
+   using element_type = T;
+   using underlying_t = T*;
+};
+
+template <typename T>
+struct pointer_traits<T, std::void_t<typename T::pointer>>
+{
+   using pointer      = typename T::pointer;
+   using element_type = typename T::element_type;
+   using underlying_t = typename std::conditional_t<std::is_pointer_v<T>, T, T*>;
+};
+
+// template <typename T>
+// concept HasPointerType = requires
+// {
+//    typename T::pointer;
+// };
+
+template <typename Underlying_T, typename Owner_T = void>
+struct Point
+{
+   using pointer      = typename pointer_traits<T>::pointer;
+   using element_type = typename pointer_traits<T>::element_type;
+   using underlying_t = typename pointer_traits<T>::underlying_t;
+
+   underlying_t e;
+};
+
+
+// int main(void)
+// {
+//    using etype = typename std::pointer_traits<int*>::element_type;
+//    using ptype = typename std::pointer_traits<std::unique_ptr<int>>::pointer;
+
+//    Point<int> p;
+//    static_assert(std::is_same_v<int, Point<int>::element_type>, "");
+//    static_assert(std::is_same_v<int*, Point<int>::pointer>, "");
+//    static_assert(std::is_same_v<int*, Point<int>::underlying_t>, "");
+
+//    Point<std::unique_ptr<int>> q;
+//    static_assert(std::is_same_v<int, Point<std::unique_ptr<int>>::element_type>, "");
+//    static_assert(std::is_same_v<int*, Point<std::unique_ptr<int>>::pointer>, "");
+//    static_assert(std::is_same_v<std::unique_ptr<int>, Point<std::unique_ptr<int>>::underlying_t>, "");
+
+//    return 0;
+// }

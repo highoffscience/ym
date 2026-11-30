@@ -185,7 +185,7 @@ union PtrInt_T
  * @brief Convience method for std::visit. [Reference](https://en.cppreference.com/cpp/utility/variant/visit2).
  */
 template <typename... Ts>
-struct ym_visit_overloaded_t : Ts... { using Ts::operator()...; };
+struct ym_visit_overloaded : Ts... { using Ts::operator()...; };
 
 // ----------------------------------------------------------------------------
 
@@ -282,21 +282,15 @@ YM_CREATE_TAG_DISPATCH_TYPE(ym_PtrCastPassKey)
 /**
  * @brief Common operations/fields for pointer wrapper classes.
  *
- * - BoundPtr and LoosePtr are agnostic to ownership.
- *
- * @tparam T         -- Type of pointer.
- * @tparam Derived_T -- Type of derived class.
+ * @tparam Owner_T -- Smart pointer or raw pointer decl.
+ *    May be std::unique_ptr<T>, std::shared_ptr<T>, or T*.
  */
-template <
-   typename T,
-   typename Derived_T>
+template <typename Owner_T>
 class Ptr_Base
 {
-   template <typename U>
-   friend class LoosePtr;
-
-   template <typename U>
-   friend class BoundPtr;
+public:
+   using pointer      = typename std::pointer_traits<Owner_T>::pointer;
+   using element_type = typename std::pointer_traits<Owner_T>::element_type;
 
 protected:
    /**
