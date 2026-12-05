@@ -32,4 +32,6 @@ function(srcbuild-ym.common Ctx_JSON)
    list(TRANSFORM Srcs PREPEND ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/)
    target_sources(${Target} PRIVATE ${Srcs})
 
+   cmake_language(CALL ym-link-to-fmt ${Target} "PRIVATE")
+
 endfunction()

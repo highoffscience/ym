@@ -62,17 +62,21 @@ if (YM_DEBUG)
 endif()
 
 include(${YM_ExtLibsDir}/targets.cmake)
-cmake_language(CALL ym-link-to-fmt YMRootIntLib)
+cmake_language(CALL ym-link-to-fmt YMRootIntLib "INTERFACE")
 
 target_link_directories(YMRootIntLib INTERFACE ${YM_CustomLibsDir})
-
-add_custom_target(clean-all
-   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-   COMMAND rm -rf build/)
 
 include(${YM_IntegTestDir}/common/build.cmake)
 cmake_language(CALL ym-build-integ.common ${YM_Ctx_JSON})
 target_link_libraries(YMRootIntLib INTERFACE integ.common)
+
+include(${YM_Dir}/common/build.cmake)
+cmake_language(CALL srcbuild-ym.common ${YM_Ctx_JSON})
+target_link_libraries(YMRootIntLib INTERFACE ym.common)
+
+add_custom_target(clean-all
+   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+   COMMAND rm -rf build/)
 
 add_custom_target(integ-tests) # aka TargetAll
 set(YM_TopLevelSubBuilds core)
