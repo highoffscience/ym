@@ -32,4 +32,7 @@ function(srcbuild-ym.common Ctx_JSON)
    list(TRANSFORM Srcs PREPEND ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/)
    target_sources(${Target} PRIVATE ${Srcs})
 
+   set_target_properties(${Target} PROPERTIES VERSION ${PROJECT_VERSION})
+   set_target_properties(${Target} PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${YM_CustomLibsDir})
+
 endfunction()

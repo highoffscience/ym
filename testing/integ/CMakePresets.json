@@ -14,6 +14,7 @@
          "$comment": "true values should be 1, false values should be 0",
          "cacheVariables": {
             "YM_Python": "python3",
+            "YM_Dir": "${sourceParentDir}/..",
             "YM_ProjDir": "${sourceParentDir}/../..",
             "YM_TestDir": "${sourceParentDir}",
             "YM_IntegTestDir": "${sourceDir}",

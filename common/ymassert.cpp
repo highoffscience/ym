@@ -57,7 +57,7 @@
     */
    void ym::ymassert_Base::logAssert(ymassert_Base const & E) noexcept
    {
-      ymLog(VF::Error, E.what());
+      ymLog(VF::Error, "{}", E.what());
    }
 
 #endif
@@ -97,8 +97,8 @@ void ym::ymassert_Base::write_Helper(
          result.size = std::distance(_msg.data(), result.out);
       }
    #endif
-   }
 #if (YM_EXCEPTIONS_ENABLED)
+   }
    catch (std::exception const & E)
    { // formatting message failed - try printing to error stream
       ymLog(VF::Warning,

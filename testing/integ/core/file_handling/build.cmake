@@ -18,10 +18,9 @@ function(ym-build-integ.core.file_handling Ctx_JSON)
    add_library(${Target} SHARED)
 
    target_link_libraries(${Target} PRIVATE integ.core-interface)
+   target_link_libraries(${Target} PRIVATE ym.common)
 
    target_sources(${Target} PRIVATE ${YM_TestDir}/${BaseBuildDir}/testsuite.cpp)
-
-   # TODO custom libraries and exes don't always go to their desired output directory
 
    set_target_properties(${Target} PROPERTIES VERSION ${PROJECT_VERSION})
    set_target_properties(${Target} PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${YM_CustomLibsDir})

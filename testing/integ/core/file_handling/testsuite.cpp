@@ -63,16 +63,17 @@ auto ym::integ::core::file_handling::TestSuite::SmokeTest::run([[maybe_unused]] 
  */
 auto ym::integ::core::file_handling::TestSuite::Class_FileIO::run([[maybe_unused]] DataShuttle const & InData) -> DataShuttle
 {
-   strlit const Filename = "ym/common/fileio/data.txt";
+   strlit const Filename = "./core/file_handling/data.txt";
    strlit const TestData = "Go! Torchic!";
 
    { // write to file
       FileIO outfile(Filename, "wb");
+      // TODO should check if the directory exists - or else a crash happens here if file cannot open!
       std::fputs(TestData, outfile);
    }
 
    auto const Exists = FileIO::exists(Filename);
-   auto const NotExists = FileIO::exists("ym/common/fileio/no_exists.txt");
+   auto const NotExists = FileIO::exists("./core/file_handling/no_exists.txt");
 
    std::array<char, 1024uz> buffer_1{'\0'};
    { // read file
