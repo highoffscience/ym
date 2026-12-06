@@ -285,3 +285,87 @@ struct Point
 
 //    return 0;
 // }
+
+// #include <cassert>
+// #include <iostream>
+// #include <memory>
+
+// template<typename T>
+// class bound
+// {
+// private:
+
+//    std::unique_ptr<T> _ptr;
+
+// public:
+
+//    class pointer_proxy
+//    {
+//    private:
+
+//       std::unique_ptr<T>& _ptr;
+
+//    public:
+
+//       explicit pointer_proxy(std::unique_ptr<T>& ptr)
+//          : _ptr(ptr)
+//       {}
+
+//       void reset(T* ptr)
+//       {
+//          assert(ptr != nullptr);
+//          _ptr.reset(ptr);
+//       }
+
+//       T* get() const noexcept
+//       {
+//          return _ptr.get();
+//       }
+//    };
+
+//    explicit bound(T* ptr)
+//       : _ptr(ptr)
+//    {
+//       assert(ptr != nullptr);
+//    }
+
+//    T* operator->() noexcept
+//    {
+//       return _ptr.get();
+//    }
+
+//    pointer_proxy operator*() noexcept
+//    {
+//       return pointer_proxy(_ptr);
+//    }
+// };
+
+// struct Point
+// {
+//    int x = 0;
+//    int y = 0;
+
+//    void print() const
+//    {
+//       std::cout << "Point(" << x << ", " << y << ")\n";
+//    }
+// };
+
+// int main()
+// {
+//    bound<Point> point(new Point{10, 20});
+
+//    point->print();
+
+//    std::cout << "Address: " << (*point).get() << '\n';
+
+//    (*point).reset(new Point{30, 40});
+
+//    point->print();
+
+//    point->release(); // won't compile...good!
+
+//    (*point).release(); // won't compile...good!
+
+//    return 0;
+// }
