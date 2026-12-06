@@ -1,26 +1,48 @@
 /**
  * @file    ymutils_pointer_brainstorm_reverse.cpp
- * @version 0.1.0
+ * @version 0.2.0
  * @author  Forrest Jablonski
  *
  * @brief   EXPERIMENTAL - the reverse investigation: instead of teaching std
  *          smart pointers to store ym pointers (ymutils_pointer_brainstorm.h),
- *          the ym pointers OWN a std smart pointer as their member:
+ *          the ym pointers OWN a std smart pointer as their member. The
+ *          declaration is pointee-first, owner-template-second:
  *
- *             bound<std::unique_ptr<T>>   -- exclusively owning, move-only, non-null
- *             bound<std::shared_ptr<T>>   -- shared owning, copyable,   non-null
- *             loose<std::unique_ptr<T>>   -- ...and the same, but nullable
- *             loose<std::shared_ptr<T>>   -- nullable shared owner
+ *             bound<T>                   -- checked non-null view, raw owner (default)
+ *             bound<T, std::unique_ptr>  -- exclusively owning, move-only, non-null
+ *             bound<T, std::shared_ptr>  -- shared owning, copyable,   non-null
+ *             loose<T>, loose<T, Owner>  -- ...and the same, but nullable
  *
- *          The member IS a real std smart pointer (that is "our own fancy
- *          pointer under the hood": one owner-wide of storage, dereference
- *          projected through the member). The wrapper holds it BY VALUE, so the
- *          smart pointer's ownership semantics are inherited for free - every
- *          special member is `= default` and forwards to the member. Defaulted
- *          but impossible copies are implicitly deleted: bound<unique_ptr<T>>
- *          is move-only automatically, bound<shared_ptr<T>> copies-and-shares
+ *          so the TYPE READS THE WAY THE SENTENCE DOES: bound<int, std::unique_ptr>
+ *          is "an int, exclusively owned". The owner parameter is a TEMPLATE
+ *          (std::unique_ptr is a template, not a type, so a plain typename
+ *          parameter could never accept it), defaulted to RawOwner - the raw
+ *          pointer - which is what makes the bare spelling bound<T> the checked,
+ *          non-owning view, exactly matching the ym family's bound<T>. That
+ *          default is load-bearing for unwrap() too: the single read door
+ *          returns bound<element_type>, no owner spelling needed.
+ *
+ *          The member IS a real std smart pointer - Owner_T<T> instantiated
+ *          (that is "our own fancy pointer under the hood": one owner-wide of
+ *          storage, dereference projected through the member). The wrapper
+ *          holds it BY VALUE, so the smart pointer's ownership semantics are
+ *          inherited for free - every special member is `= default` and
+ *          forwards to the member. Defaulted but impossible copies are
+ *          implicitly deleted: bound<T, std::unique_ptr> is move-only
+ *          automatically, bound<T, std::shared_ptr> copies-and-shares
  *          automatically. No concepts, no trait plumbing, nothing to maintain
- *          when a new std owner shows up.
+ *          when a new std owner shows up. (Template-template matching against
+ *          owners whose extra parameters carry defaults - unique_ptr's deleter
+ *          - is C++17 or newer; the project builds at C++23.)
+ *
+ *          ALIGNMENT WITH STD: every spelling carries the typedef set std
+ *          smart pointers carry - pointer, element_type, difference_type,
+ *          rebind, pointer_to - derived from the CONCRETE owner's own nested
+ *          typedefs (OwnerTraits below, the promoted end-of-file sketch: a
+ *          raw T* has no nested typedefs and falls back to itself / its
+ *          pointee). A bound<T, std::unique_ptr>::pointer is therefore int*,
+ *          the same thing std::unique_ptr<int>::pointer says, and
+ *          std::pointer_traits recognizes the wrappers without help.
  *
  *          Null discipline mirrors the ym family, with one honest amendment:
  *          std's move semantics legally empty the internal owner (a moved-from
@@ -29,12 +51,13 @@
  *          at construction, but every read still asks the member - a read
  *          through a moved-from or released owner is a thrown error, never UB.
  *          loose adds the second null dimension (maybe-no-owner) and the usual
- *          single read door: unwrap() into bound<T*>.
+ *          single read door: unwrap() into bound<element_type>.
  */
 
 #include <cstdio>
 #include <exception>
 #include <memory>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
@@ -48,19 +71,66 @@ struct NullPtrError : std::runtime_error
 };
 
 /**
- * @brief Non-null owner of an owner. Ownership semantics flow in from the
- *        wrapped smart pointer via the defaulted special members.
+ * @brief The default owner template: the raw pointer itself. Makes the bare
+ *        spellings bound<T> / loose<T> the non-owning views - the owner a
+ *        view HAS is the pointer it shows.
  */
-template <typename Owner_T> // std::unique_ptr<T>, std::shared_ptr<T>, or raw T*
+template <typename T>
+using RawOwner = T*;
+
+/**
+ * @brief Reads the smart-pointer typedefs back out of a concrete owner type,
+ *        with the fallback the raw pointer needs - and note std::pointer_traits'
+ *        primary is NOT the same convention: its ::pointer is the pointer type
+ *        ITSELF, while what a smart pointer's own typedefs show is the raw
+ *        handle. The detection key is ::element_type (both unique_ptr and
+ *        shared_ptr still carry it; C++20 stripped shared_ptr of the rest of
+ *        its typedefs, ::pointer included). The handle itself is whatever the
+ *        owner resolves TO under std::to_address - the raw pointer, for every
+ *        owner we can spell here. This is the old end-of-file sketch, promoted
+ *        into the classes: pointer == the raw handle, element_type == the
+ *        pointee, for ALL THREE owner spellings.
+ */
+/// @cond INTERNAL
+template <typename Owner_T, typename = void>
+struct OwnerTraits
+{
+   using pointer      = Owner_T;                             // a raw T* is its own pointer
+   using element_type = std::remove_pointer_t<Owner_T>;
+};
+
+template <typename Owner_T>
+struct OwnerTraits<Owner_T, std::void_t<typename Owner_T::element_type>>
+{
+   using element_type = typename Owner_T::element_type;      // what std's nested typedef says
+   using pointer      = decltype(std::to_address(std::declval<Owner_T const &>()));
+};
+/// @endcond
+
+/**
+ * @brief Non-null owner of an owner. Ownership semantics flow in from the
+ *        instantiated member Owner_T<T> via the defaulted special members;
+ *        the typedef set flows in from the member's own nested typedefs.
+ *
+ * @tparam T       -- The pointee, spelled FIRST: bound<int, std::unique_ptr>.
+ * @tparam Owner_T -- Owner template; instantiated as Owner_T<T>. Defaults to
+ *                    the raw pointer, so bound<T> is the checked view.
+ */
+template <typename T, template <typename> typename Owner_T = RawOwner>
 class bound
 {
 public:
-   using pointer      = typename std::pointer_traits<Owner_T>::pointer;
-   using element_type = typename std::pointer_traits<Owner_T>::element_type;
+   using owner_type      = Owner_T<T>;     // std::unique_ptr<T>, std::shared_ptr<T>, or T*
+   using pointer         = typename OwnerTraits<owner_type>::pointer;
+   using element_type    = typename OwnerTraits<owner_type>::element_type;
+   using difference_type = std::ptrdiff_t; // spell it: pointer_traits specializations must, and so must we
+
+   template <typename U>
+   using rebind = bound<U, Owner_T>;       // the same ownership, a different pointee
 
    /// @brief Moves the owner in and guarantees it holds a target.
    /// @throws NullPtrError -- If the incoming owner is empty.
-   explicit bound(Owner_T owner) : _owner {std::move(owner)} {
+   explicit bound(owner_type owner) : _owner {std::move(owner)} {
       if (!_owner) { throw NullPtrError{}; }
    }
 
@@ -82,12 +152,17 @@ public:
    /// @}
 
    /// @brief The usual single read door to the raw target: checked, non-owning.
+   ///        The raw-owner default is what makes this spelling so short -
+   ///        the view's owner IS the raw pointer.
    /// @throws NullPtrError -- If the member was emptied by a move/release.
-   bound<element_type *> unwrap (void) const { return bound<element_type *>(require()); }
+   bound<element_type> unwrap (void) const { return bound<element_type>(require()); }
 
    /// @brief Hands the owner itself back to the caller. Leaves this wrapper
    ///        reading as empty (every later read throws) - release is terminal.
-   Owner_T release (void) { return std::move(_owner); }
+   owner_type release (void) { return std::move(_owner); }
+
+   /// @brief pointer_traits conformance: the raw handle of a live target.
+   static pointer pointer_to (element_type & r) noexcept { return std::addressof(r); }
 
    explicit operator bool (void) const noexcept { return static_cast<bool>(_owner); }
 
@@ -98,22 +173,31 @@ private:
       return std::to_address(_owner);
    }
 
-   Owner_T _owner;
+   owner_type _owner;
 };
 
 /**
- * @brief Nullable owner of an owner. Same ownership inheritance, plus the
- *        maybe-empty handle state.
+ * @brief Nullable owner of an owner. Same ownership inheritance, same typedef
+ *        set, plus the maybe-empty handle state.
+ *
+ * @tparam T       -- The pointee, spelled FIRST.
+ * @tparam Owner_T -- Owner template; defaults to the raw pointer.
  */
-template <typename Owner_T>
+template <typename T, template <typename> typename Owner_T = RawOwner>
 class loose
 {
 public:
-   using element_type = typename std::pointer_traits<Owner_T>::element_type;
+   using owner_type      = Owner_T<T>;
+   using pointer         = typename OwnerTraits<owner_type>::pointer;
+   using element_type    = typename OwnerTraits<owner_type>::element_type;
+   using difference_type = std::ptrdiff_t;
+
+   template <typename U>
+   using rebind = loose<U, Owner_T>;
 
    /// @brief Empty owner, or move one in without requiring a target.
    loose (void) = default;
-   explicit loose(Owner_T owner) : _owner {std::move(owner)} { }
+   explicit loose(owner_type owner) : _owner {std::move(owner)} { }
 
    loose (loose &&) = default;
    loose (loose const &) = default;
@@ -131,10 +215,12 @@ public:
 
    /// @brief The single unchecked-free read door.
    /// @throws NullPtrError -- If empty.
-   bound<element_type *> unwrap (void) const { return bound<element_type *>(require()); }
+   bound<element_type> unwrap (void) const { return bound<element_type>(require()); }
 
    /// @brief Hands the owner itself back to the caller (terminal, as in bound).
-   Owner_T release (void) { return std::move(_owner); }
+   owner_type release (void) { return std::move(_owner); }
+
+   static pointer pointer_to (element_type & r) noexcept { return std::addressof(r); }
 
    explicit operator bool (void) const noexcept { return static_cast<bool>(_owner); }
 
@@ -144,12 +230,14 @@ private:
       return std::to_address(_owner);
    }
 
-   Owner_T _owner {};
+   owner_type _owner {};
 };
 
 struct Sensor
 {
    int _id;
+
+   explicit Sensor(int id) : _id {id} { }
 
    int id(void) const { return _id; }
 };
@@ -158,19 +246,42 @@ struct Sensor
 
 int main(void)
 {
-   // 1) Exclusive: wrapping unique_ptr makes the wrapper exclusive and move-only.
-   using ExclusiveBound = bound<std::unique_ptr<Sensor>>;
+   // 0) The raw default: the bare spelling is the checked non-null view, and
+   //    the typedef set reads exactly like std's for a plain pointer. (These
+   //    are the sketch's static_asserts, re-spelled for the new declaration.)
+   int value = 42;
+   bound<int> view {&value};
+   static_assert(std::is_same_v<bound<int>::owner_type,      int *>); // defaulted: raw
+   static_assert(std::is_same_v<bound<int>::element_type,     int  >);
+   static_assert(std::is_same_v<bound<int>::pointer,          int *>);
+   static_assert(sizeof(bound<int>) == sizeof(int *));                // one pointer
+   std::printf("raw default:         view=%d\n", *view);
+
+   try
+   {
+      bound<int> refusedNull {nullptr}; // non-null invariant at the door
+      (void)refusedNull;
+      std::printf("UNREACHABLE: null became bound\n");
+      return 1;
+   }
+   catch (NullPtrError const &)
+   {
+      std::printf("null raw view:       refused, as designed\n");
+   }
+
+   // 1) Exclusive: naming unique_ptr as the owner makes the wrapper exclusive
+   //    and move-only - and the typedefs agree with unique_ptr's own.
+   using ExclusiveBound = bound<Sensor, std::unique_ptr>;
    ExclusiveBound exclusive {std::make_unique<Sensor>(7)};
 
-   using T = ExclusiveBound::element_type;
-   T sensie{8};
-   std::printf("sensie %d\n", sensie.id());
-
-   static_assert(!std::is_copy_constructible_v<ExclusiveBound>);      // inherited: move-only
+   static_assert(std::is_same_v<ExclusiveBound::owner_type,   std::unique_ptr<Sensor>>); // the sketch's underlying_t
+   static_assert(std::is_same_v<ExclusiveBound::element_type, Sensor>);
+   static_assert(std::is_same_v<ExclusiveBound::pointer,      Sensor *>); // == std::unique_ptr<Sensor>::pointer
+   static_assert(!std::is_copy_constructible_v<ExclusiveBound>);           // inherited: move-only
    static_assert( std::is_move_constructible_v<ExclusiveBound>);
    static_assert(sizeof(ExclusiveBound) == sizeof(std::unique_ptr<Sensor>)); // one pointer
 
-   std::printf("bound<unique_ptr>:   id=%d\n", exclusive->id());
+   std::printf("unique_ptr owner:    id=%d\n", exclusive->id());
 
    try
    {
@@ -181,16 +292,17 @@ int main(void)
    }
    catch (NullPtrError const &)
    {
-      std::printf("null construction:  refused, as designed\n");
+      std::printf("null construction:   refused, as designed\n");
    }
 
-   // 2) Shared: wrapping shared_ptr makes the wrapper copyable and sharing.
-   using SharedBound = bound<std::shared_ptr<Sensor>>;
+   // 2) Shared: naming shared_ptr as the owner makes the wrapper copyable and
+   //    sharing.
+   using SharedBound = bound<Sensor, std::shared_ptr>;
    SharedBound shared {std::make_shared<Sensor>(8)};
    SharedBound twin = shared; // copies the OWNER, not the Sensor - one target, two owners
 
    static_assert(std::is_copy_constructible_v<SharedBound>);          // inherited: shared
-   std::printf("bound<shared_ptr>:   twin sees id=%d\n", twin->id());
+   std::printf("shared_ptr owner:    twin sees id=%d\n", twin->id());
 
    // release() retires the wrapper - note the sequencing: read BEFORE releasing
    // (in one expression, argument evaluation order would be unspecified).
@@ -198,23 +310,23 @@ int main(void)
    std::printf("after release():     shared still id=%d, owners=%lu\n", shared->id(), owners);
 
    // 3) Nullable shared owner: same semantics, minus the non-null invariant.
-   loose<std::shared_ptr<Sensor>> maybe {std::make_shared<Sensor>(9)};
-   std::printf("loose<shared_ptr>:   holds=%d via-unwrap id=%d\n",
+   loose<Sensor, std::shared_ptr> maybe {std::make_shared<Sensor>(9)};
+   std::printf("loose shared owner:  holds=%d via-unwrap id=%d\n",
                (int)static_cast<bool>(maybe),
                maybe.unwrap()->id());
 
-   loose<std::unique_ptr<Sensor>> nothing; // move-only handle, empty
+   loose<Sensor, std::unique_ptr> nothing; // move-only handle, empty
    static_assert(!std::is_copy_constructible_v<decltype(nothing)>);
    try
    {
-      auto view = nothing.unwrap(); // empty -> throws
-      (void)view;
+      auto view2 = nothing.unwrap(); // empty -> throws
+      (void)view2;
       std::printf("UNREACHABLE: unwrapped empty loose\n");
       return 1;
    }
    catch (NullPtrError const &)
    {
-      std::printf("empty loose:        unwrap threw, as designed\n");
+      std::printf("empty loose:         unwrap threw, as designed\n");
    }
 
    // 4) The checked-through amendment: a moved-from bound is an empty member,
@@ -232,59 +344,20 @@ int main(void)
       std::printf("THROW\n");
    }
 
+   // 5) The alignment pay-off: std::pointer_traits speaks the wrappers natively
+   //    (its ::pointer is the wrapper itself - the convention every std smart
+   //    pointer follows), and rebind/pointer_to round-trip.
+   static_assert(std::is_same_v<std::pointer_traits<SharedBound>::pointer,      SharedBound>);
+   static_assert(std::is_same_v<std::pointer_traits<SharedBound>::element_type, Sensor>);
+   static_assert(std::is_same_v<std::pointer_traits<SharedBound>::difference_type, std::ptrdiff_t>);
+   static_assert(std::is_same_v<ExclusiveBound::rebind<double>, bound<double, std::unique_ptr>>);
+
+   Sensor sensie {8};
+   ExclusiveBound::pointer raw = ExclusiveBound::pointer_to(sensie); // the raw handle, std-style
+   std::printf("pointer_traits:      rebind ok, pointer_to sees id=%d\n", raw->id());
+
    return 0;
 }
-
-template <typename T, typename = void>
-struct pointer_traits
-{
-   using pointer      = T*;
-   using element_type = T;
-   using underlying_t = T*;
-};
-
-template <typename T>
-struct pointer_traits<T, std::void_t<typename T::pointer>>
-{
-   using pointer      = typename T::pointer;
-   using element_type = typename T::element_type;
-   using underlying_t = typename std::conditional_t<std::is_pointer_v<T>, T, T*>;
-};
-
-// template <typename T>
-// concept HasPointerType = requires
-// {
-//    typename T::pointer;
-// };
-
-template <typename Underlying_T, typename Owner_T = void>
-struct Point
-{
-   using pointer      = typename pointer_traits<T>::pointer;
-   using element_type = typename pointer_traits<T>::element_type;
-   using underlying_t = typename pointer_traits<T>::underlying_t;
-
-   underlying_t e;
-};
-
-
-// int main(void)
-// {
-//    using etype = typename std::pointer_traits<int*>::element_type;
-//    using ptype = typename std::pointer_traits<std::unique_ptr<int>>::pointer;
-
-//    Point<int> p;
-//    static_assert(std::is_same_v<int, Point<int>::element_type>, "");
-//    static_assert(std::is_same_v<int*, Point<int>::pointer>, "");
-//    static_assert(std::is_same_v<int*, Point<int>::underlying_t>, "");
-
-//    Point<std::unique_ptr<int>> q;
-//    static_assert(std::is_same_v<int, Point<std::unique_ptr<int>>::element_type>, "");
-//    static_assert(std::is_same_v<int*, Point<std::unique_ptr<int>>::pointer>, "");
-//    static_assert(std::is_same_v<std::unique_ptr<int>, Point<std::unique_ptr<int>>::underlying_t>, "");
-
-//    return 0;
-// }
 
 // #include <cassert>
 // #include <iostream>
