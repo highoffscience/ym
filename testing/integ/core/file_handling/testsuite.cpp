@@ -68,6 +68,7 @@ auto ym::integ::core::file_handling::TestSuite::Class_FileIO::run([[maybe_unused
 
    { // write to file
       FileIO outfile(Filename, "wb");
+      // TODO should check if the directory exists - or else a crash happens here if file cannot open!
       std::fputs(TestData, outfile);
    }
 
