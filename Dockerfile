@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y \
    wget \
    curl \
    git \
+   just \
    ca-certificates \
    ninja-build \
    python3 \
@@ -45,7 +46,7 @@ WORKDIR ${WORK_DIR}/ym/extlibs
 RUN cmake -S . --preset default -DYM_BUILD_LLVM=OFF
 RUN cmake --build build
 
-WORKDIR ${WORK_DIR}/ym/unittests
+WORKDIR ${WORK_DIR}/ym/testing
 RUN python -m venv venv
 RUN ./venv/bin/python -m pip install -r requirements.txt
 RUN cmake -S . --preset test
