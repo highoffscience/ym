@@ -72,7 +72,7 @@ target_link_libraries(YMRootIntLib INTERFACE integ.common)
 
 include(${YM_Dir}/common/build.cmake)
 cmake_language(CALL srcbuild-ym.common ${YM_Ctx_JSON})
-target_link_libraries(YMRootIntLib INTERFACE ym.common)
+target_link_libraries(ym.common PRIVATE YMRootIntLib)
 
 add_custom_target(clean-all
    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
