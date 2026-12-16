@@ -100,7 +100,7 @@ protected:
    bool openOutfile(std::string_view const Filename) noexcept;
    void closeOutfile(void) noexcept;
 
-   LoosePtr<std::FILE> _file{nullptr};
+   std::FILE * _file{nullptr};
 
 private:
    void openOutfile_core           (std::string_view const Filename) noexcept;

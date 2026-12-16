@@ -57,10 +57,10 @@ bool ym::GlobalLogger::isOpen(void) const noexcept
  *
  * @note Uses Meyers Singleton implementation.
  */
-auto ym::GlobalLogger::getGlobalInstance(void) noexcept -> BoundPtr<GlobalLogger>
+auto ym::GlobalLogger::getGlobalInstance(void) noexcept -> GlobalLogger *
 {
    static GlobalLogger s_instance("logs/global.txt");
-   return BoundPtr(&s_instance, ym_AssumePtrNotNull{});
+   return &s_instance;
 }
 
 /**

@@ -79,7 +79,7 @@ public:
 
       inline auto   getName (void) const { return _name;  }
       inline auto   getDesc (void) const { return _desc;  }
-             optstr getVal  (std::size_t const Idx = 0uz) const;
+             char * getVal  (std::size_t const Idx = 0uz) const;
       inline auto   getAbbr (void) const { return _abbr;  }
       inline auto   getNVals(void) const { return _nvals; }
 
@@ -106,7 +106,7 @@ public:
       // no consts - see static assert below
       strlit     _name {""}; // arg name (used as the key)
       strlit     _desc {""}; // description
-      optstr     _val  {  }; // value
+      char *     _val  {  }; // value
       uint32     _nvals{  }; // number of values, if list
       char       _abbr {  }; // abbreviation
       ByteBitset _flags{  }; // flags
@@ -125,9 +125,9 @@ public:
    };
 
    explicit ArgParser(
-      int                 const Argc,       // command line arg count
-      bound<rawstr const> const Argv_Ptr,   // command line args
-      std::span<Arg>            argHandlers // user-defined arg handlers
+      int      const Argc,       // command line arg count
+      str *    const Argv_Ptr,   // command line args
+      std::span<Arg> argHandlers // user-defined arg handlers
    );
 
    explicit ArgParser(
@@ -140,8 +140,8 @@ public:
 
    ParseResult_T parse(void);
 
-          bound<Arg const> get       (str const Key) const;
-   inline bound<Arg const> operator[](str const Key) const { return get(Key); }
+          Arg const * get       (str const Key) const;
+   inline Arg const * operator[](str const Key) const { return get(Key); }
 
    YM_DECL_YMASSERT(Error)
 
@@ -150,35 +150,35 @@ private:
    static constexpr auto getAbbrIdx (char const Abbr) { return static_cast<unsigned>(Abbr - '!'); }
 
    static constexpr auto s_NValidChars = static_cast<unsigned>('~' - '!' + 1); // 126 - 33 + 1
-   using AbbrSet_T = std::array<loose<Arg>, s_NValidChars>;
+   using AbbrSet_T = std::array<Arg *, s_NValidChars>;
 
    void organizeAndValidateArgHandlerVector(void);
 
    void displayHelpMenu(void) const;
 
-   optstr getNextToken(void);
+   char * getNextToken(void);
 
-   bound<Arg> getArgPtrFromPrefix(str  const Prefix);
-   bound<Arg> getArgPtrFromAbbr  (char const Abbr  );
+   Arg * getArgPtrFromPrefix(str  const Prefix);
+   Arg * getArgPtrFromAbbr  (char const Abbr  );
 
    ParseResult_T parseLonghand (str token);
    ParseResult_T parseShorthand(str token);
 
    ParseResult_T parseLonghand(
-      bound<Arg> const arg_Ptr,
-      bool       const IsNeg = false);
+      Arg * const arg_Ptr,
+      bool const IsNeg = false);
 
    ParseResult_T parseShorthand(
-      bound<Arg> const arg_Ptr,
-      bool       const MightHaveValue);
+      Arg * const arg_Ptr,
+      bool  const MightHaveValue);
 
    /// @brief Helper type.
    union Argv_T
    {
-      constexpr Argv_T(bound<rawstr const> const Vec_) noexcept : Vec{Vec_} {}
+      constexpr Argv_T(str * const Vec_) noexcept : Vec{Vec_} {}
       constexpr Argv_T(str /* - - - - - */ const Str_) noexcept : Str{Str_} {}
 
-      bound<rawstr const> const Vec; // array of args (as passed to main)
+      str * const Vec; // array of args (as passed to main)
       str /* - - - - - */ const Str; // one string
    };
 
@@ -190,7 +190,7 @@ private:
       constexpr Idx_T(str const Str_idx_) noexcept : str_idx{Str_idx_} {}
 
       int    vec_idx;   // used for array of args (as passed to main)
-      optstr str_idx{}; // used for one string
+      char * str_idx{}; // used for one string
    };
 
    AbbrSet_T      _abbrs      {};

@@ -33,11 +33,11 @@ ym::TextLogger::TextLogger(strlit const Filename) noexcept :
  *
  * @param write_Ptr -- Buffer to write time stamp into.
  *
- * @returns mutstr -- Where to continue writing into the buffer (after the time stamp).
+ * @returns char * -- Where to continue writing into the buffer (after the time stamp).
  */
 auto ym::TextLogger::populateFormattedTime(
-   mutstr            writePtr,
-   std::size_t const BufSize_bytes) const -> mutstr
+   char *            writePtr,
+   std::size_t const BufSize_bytes) const -> char *
 {
    if (getOptions() == PrintMode_T::PrependTimeStamp)
    { // print raw form of the time stamp

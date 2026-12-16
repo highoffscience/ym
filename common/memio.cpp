@@ -9,9 +9,9 @@
 /**
  * @brief Returns a static pointer to a custom memory resource.
  *
- * @returns bound<std::pmr::memory_resource> -- Pointer to custom null memory resource.
+ * @returns std::pmr::memory_resource * -- Pointer to custom null memory resource.
  */
-auto ym::MemIO::getNullMemResource(void) noexcept -> bound<std::pmr::memory_resource>
+auto ym::MemIO::getNullMemResource(void) noexcept -> std::pmr::memory_resource *
 {
    class NullMemResource final : public std::pmr::memory_resource
    {

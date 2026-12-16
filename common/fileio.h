@@ -39,7 +39,7 @@ namespace ym
 class FileIO : public StackBufferUser
 {
 private:
-   using Filename_T = std::variant<strlit, bound<StackBuffer_Base>>;
+   using Filename_T = std::variant<strlit, StackBuffer_Base *>;
 
 public:
    /**
@@ -50,8 +50,8 @@ public:
     * @param Mode     -- Opening mode (read/write/append, etc.)
     */
    implicit inline FileIO(
-      bound<StackBuffer_Base> const Filename,
-      str                     const Mode = "rb") noexcept :
+      StackBuffer_Base * const Filename,
+      str                const Mode = "rb") noexcept :
          StackBufferUser(Filename),
          _filename {Filename}
    {
@@ -111,8 +111,8 @@ public:
     */
    inline str getFilename(void) const noexcept {
       return std::visit(ym_visit_overloaded_t{
-         [](strlit                  const Arg) -> str { return Arg;           },
-         [](bound<StackBuffer_Base> const Arg) -> str { return Arg->getStr(); }
+         [](strlit             const Arg) -> str { return Arg;           },
+         [](StackBuffer_Base * const Arg) -> str { return Arg->getStr(); }
       }, _filename);
    }
 
@@ -125,9 +125,9 @@ public:
 private:
    /// @cond INTERNAL
    struct Deleter {
-      using pointer = loose<std::FILE>; // must define fancy pointer
+      using pointer = std::FILE *; // define fancy pointer
       inline void operator () (pointer f) const noexcept {
-         std::ignore = f.invoke(std::fclose);
+         std::ignore = std::fclose(f);
       }
    };
    /// @endcond

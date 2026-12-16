@@ -269,10 +269,10 @@ public:
    /**
     * @brief Gets internal prng.
     *
-    * @returns bound<Prng> -- Internal prng for this generator.
+    * @returns Prng * -- Internal prng for this generator.
     */
-   inline bound<Prng> getInternalPrng(void) noexcept {
-      return {&_prng, ym_AssumePtrNotNull{}};
+   inline Prng * getInternalPrng(void) noexcept {
+      return &_prng;
    }
 
    template <Randomable Randomable_T>

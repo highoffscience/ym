@@ -59,7 +59,7 @@ YM_DECL_YMASSERT(ym_MemResourceError);
 class MemIO
 {
 public:
-   static bound<std::pmr::memory_resource> getNullMemResource(void) noexcept;
+   static std::pmr::memory_resource * getNullMemResource(void) noexcept;
 };
 
 /**
@@ -106,7 +106,7 @@ protected:
     * @param Size       -- Size of buffer.
     */
    explicit constexpr StackBuffer_Base(
-      bound<void> const buffer_Ptr,
+      void *      const buffer_Ptr,
       std::size_t const Size) noexcept :
          std::pmr::monotonic_buffer_resource(
             buffer_Ptr,
@@ -118,12 +118,12 @@ protected:
    { }
 
    explicit constexpr StackBuffer_Base(
-      bound<void const> const buffer_Ptr,
-      std::size_t       const Size,
-      ConstBuffer       const) noexcept :
+      void const * const buffer_Ptr,
+      std::size_t  const Size,
+      ConstBuffer  const) noexcept :
          std::pmr::monotonic_buffer_resource(
             MemIO::getNullMemResource()),
-         _Ptr    {const_cast<void*>(buffer_Ptr.get())},
+         _Ptr    {const_cast<void*>(buffer_Ptr)},
          _Size   {            Size             },
          _nUsers {getNUsers(Qualifier_T::Const)}
    { }
@@ -142,21 +142,21 @@ public:
     *
     * @tparam T -- Type to interpret the bytes as.
     *
-    * @returns loose<T> -- Pointer to data as the desired type.
+    * @returns T * -- Pointer to data as the desired type.
     */
    template <typename T>
-   constexpr loose<T> get(void) noexcept {
+   constexpr T * get(void) noexcept {
       return {std::as_const(*this).get<T>(), ym_PtrCastPassKey{}};
    }
 
    template <typename T>
    requires (!std::is_array_v<T>)
-   constexpr loose<T const> get(void) const noexcept {
+   constexpr T const * get(void) const noexcept {
       return (_Size >= sizeof(T)) ? std::start_lifetime_as<T>(_Ptr) : nullptr;
    }
    template <typename T>
    requires (std::is_array_v<T>)
-   constexpr loose<T const> get(void) const noexcept {
+   constexprT const * get(void) const noexcept {
       return (_Size >= sizeof(T)) ? std::start_lifetime_as_array<T>(_Ptr, _Size) : nullptr;
    }
    /// @}
@@ -167,22 +167,22 @@ public:
     *
     * @tparam T -- Type to interpret the bytes as.
     *
-    * @returns bound<T> -- Pointer to data as the desired type.
+    * @returns T * -- Pointer to data as the desired type.
     */
    template <typename T = std::byte>
    requires (sizeof(T) == 1uz)
-   constexpr bound<T> getBytes(void) noexcept {
+   constexpr T * getBytes(void) noexcept {
       return {_Ptr, ym_PtrCastPassKey{}};
    }
    template <typename T = std::byte const>
    requires (sizeof(T) == 1uz)
-   constexpr bound<T const> getBytes(void) const noexcept {
-      return {_Ptr, ym_PtrCastPassKey{}};
+   constexpr T const * getBytes(void) const noexcept {
+      return _Ptr;
    }
    constexpr str getStr(void) const noexcept {
       return getBytes<char const>();
    }
-   constexpr operator rawstr (void) const noexcept {
+   constexpr operator str (void) const noexcept {
       return getStr();
    }
    /// @}
@@ -202,7 +202,7 @@ private:
    }
    /// @endcond
 
-   bound<void> const _Ptr;
+   void *      const _Ptr;
    std::size_t const _Size   {        0uz         };
    std::size_t       _nUsers {SingleUser_Unclaimed};
 };
@@ -244,7 +244,7 @@ public:
     * @param buffer_Ptr -- Buffer this user claims.
     */
    explicit constexpr StackBufferUser(void) noexcept = default;
-   explicit constexpr StackBufferUser(bound<StackBuffer_Base> const buffer_Ptr) noexcept {
+   explicit constexpr StackBufferUser(StackBuffer_Base * const buffer_Ptr) noexcept {
       buffer_Ptr->addUser();
    }
    /// @}

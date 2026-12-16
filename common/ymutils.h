@@ -258,22 +258,6 @@ private:
    std::byte _bits{0};
 };
 
-// ----------------------------------------------------------------------------
-
-
-
-/// @{
-/// @brief Convenience alias.
-using str       = char const *;  // string
-using strlit    = char const[]; // string literal
-
-// TODO delete references to below
-// using mutstr    = BoundPtr<char>;         // mutable string
-// using optstr    = LoosePtr<char const>;   // optional string
-// using optstrlit = LoosePtr<char const[]>; // optional string literal
-// using optmutstr = LoosePtr<char>;         // optional mutable string
-/// @}
-
 /**
  * @brief Holds a polymorphic object that share a common base and whose sizes are all equivalent.
  *
@@ -290,7 +274,7 @@ template <
    std::size_t MaxDerivedSize>
 requires (requires(
    Base_T         const & Base,
-   BoundPtr<void> const   val,
+   void *         const   val,
    std::size_t    const   Size_bytes) {
       { Base.cloneAt(val, Size_bytes) };
       MaxDerivedSize >= sizeof(Base_T);
@@ -336,18 +320,13 @@ public:
     * @{
     * @brief Returns (const) base object pointer.
     *
-    * @return BoundPtr -- Bound pointer to underlying object.
+    * @return Base_T const * -- Bound pointer to underlying object.
     */
-   constexpr BoundPtr<Base_T const> operator -> (void) const noexcept {
-      return {
-         std::launder(
-            ym_castPtrTo<Base_T const>(_buffer.data())
-         ),
-         ym_AssumePtrNotNull{} // _buffer guaranteed to have non-zero memory
-      };
+   constexpr Base_T const * operator -> (void) const noexcept {
+      return std::launder(ym_castPtrTo<Base_T const>(_buffer.data()));
    }
 
-   constexpr BoundPtr<Base_T> operator -> (void) noexcept {
+   constexpr Base_T * operator -> (void) noexcept {
       return std::launder(ym_castPtrTo<Base_T>(_buffer.data()));
    }
    /// @}
@@ -401,37 +380,10 @@ private:
 namespace fmt
 {
 
-/**
- * @brief Helper class to format ym::str types for use in the fmt library.
- */
-template <>
-struct formatter<ym::str> : public fmt::formatter<fmt::string_view>
-{
-   auto format(ym::str s, fmt::format_context & ctx_ref) const -> fmt::format_context::iterator;
-};
-
-/**
- * @brief Helper class to format ym::strlit types for use in the fmt library.
- */
-template <>
-struct formatter<ym::strlit> : public fmt::formatter<fmt::string_view>
-{
-   auto format(ym::strlit s, fmt::format_context & ctx_ref) const -> fmt::format_context::iterator;
-};
-
-/**
- * @brief Helper class to format ym::mutstr types for use in the fmt library.
- */
-template <>
-struct formatter<ym::mutstr> : public fmt::formatter<fmt::string_view>
-{
-   auto format(ym::mutstr s, fmt::format_context & ctx_ref) const -> fmt::format_context::iterator;
-};
-
 #if (YM_CPP_STANDARD >= 23) && (YM_LITE == 0)
 
    /**
-    * @brief Helper class to format ym::mutstr types for use in the fmt library.
+    * @brief Helper class to format std::stacktrace types for use in the fmt library.
     */
    template <>
    struct formatter<std::stacktrace> : public fmt::formatter<fmt::string_view>

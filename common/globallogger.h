@@ -58,7 +58,7 @@ public:
 
    YM_DECL_YMASSERT(TextLogger::Error, Error)
 
-   static BoundPtr<GlobalLogger> getGlobalInstance(void) noexcept;
+   static GlobalLogger * getGlobalInstance(void) noexcept;
 
    /// @brief Returns name of file.
    inline auto getFilename(void) const noexcept { return _Filename; }

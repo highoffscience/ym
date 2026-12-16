@@ -156,12 +156,12 @@ auto ym::unit::ymutils::TestSuite::Class_BoundPtr::run([[maybe_unused]] DataShut
 
    // BoundPtr<int> rp2 = rp; // doesn't compile - expected!
 
-   [[maybe_unused]] optstrlit val = "3";
+   [[maybe_unused]] strlit val = "3";
 
-   [[maybe_unused]] optstrlit val3;
+   [[maybe_unused]] str val3;
    val3 = "1";
 
-   // optstr val4 = val3; // doesn't compile - expected! (optstrlit -> optstr)
+   // char * val4 = val3; // doesn't compile - expected! (strlit -> char *)
 
    [[maybe_unused]] strlit val2 = "1";
    val2 = "0";
@@ -190,9 +190,9 @@ auto ym::unit::ymutils::TestSuite::Class_BoundPtr::run([[maybe_unused]] DataShut
 
 
    str v = s; // str array to string pointer - expected to compile but only with byte size types
-   [[maybe_unused]] optstr v2 = s;
-   [[maybe_unused]] optstr u = v;
-   [[maybe_unused]] optstr w = s.get();
+   [[maybe_unused]] char * v2 = s;
+   [[maybe_unused]] char * u = v;
+   [[maybe_unused]] char * w = s.get();
 
    [[maybe_unused]]
    rawstr const Argv[] = {"testsuite",

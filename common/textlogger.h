@@ -88,8 +88,8 @@ protected:
    static constexpr std::string_view RawTimeStampTemplate{"uuuuuuuuuuuu"};
    static constexpr std::string_view HumanReadableTimeStampTemplate{"HHH:MM:SS.uuuuuu"};
 
-   mutstr populateFormattedTime(
-      mutstr            writePtr,
+   char * populateFormattedTime(
+      char *            writePtr,
       std::size_t const BufSize_bytes) const;
 
    strlit const _Filename{"unnamed_tl.uhoh"};

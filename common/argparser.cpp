@@ -32,8 +32,8 @@
  * @param argHandlers -- Array of argument handlers.
  */
 ym::ArgParser::ArgParser(
-   int                 const Argc,
-   bound<rawstr const> const Argv_Ptr,
+   int   const Argc,
+   str * const Argv_Ptr,
    std::span<Arg>            argHandlers) :
       _argHandlers {argHandlers},
       _Argc        {Argc       },
@@ -248,7 +248,7 @@ void ym::ArgParser::displayHelpMenu(void) const
       }
    }
 
-   auto const spaces_Ptr = bound(YM_STACK_ALLOC(char, maxKeyLen + 1uz));
+   auto * const spaces_Ptr = YM_STACK_ALLOC(char, maxKeyLen + 1uz);
 
    for (auto i = 0uz; i < maxKeyLen; ++i)
    { // init all elements to spaces
@@ -274,11 +274,11 @@ void ym::ArgParser::displayHelpMenu(void) const
  *
  * @brief Grabs the next token in the given command arguments.
  *
- * @returns optstr -- Next token in the list, or nullptr if no next.
+ * @returns char * -- Next token in the list, or nullptr if no next.
  */
-auto ym::ArgParser::getNextToken(void) -> optstr
+auto ym::ArgParser::getNextToken(void) -> char *
 {
-   optstr token{};
+   char * token{};
 
    if (_Argc < 0)
    { // cmd line args are in one string
@@ -343,11 +343,11 @@ auto ym::ArgParser::getNextToken(void) -> optstr
  *
  * @param Prefix -- Prefix of argument.
  *
- * @returns bound<Arg> -- Found argument.
+ * @returns Arg * -- Found argument.
  */
-auto ym::ArgParser::getArgPtrFromPrefix(str const Prefix) -> bound<Arg>
+auto ym::ArgParser::getArgPtrFromPrefix(str const Prefix) -> Arg *
 {
-   LoosePtr<Arg> arg_fptr = nullptr;
+   Arg * arg_ptr = nullptr;
 
    auto BeginIt = _argHandlers.begin();
    auto EndIt   = _argHandlers.end();
@@ -371,14 +371,14 @@ auto ym::ArgParser::getArgPtrFromPrefix(str const Prefix) -> bound<Arg>
       { // prefix found (whole prefix matched)
          if (std::strlen(it->getName()) == PrefixSV.size())
          { // entire key matched
-            arg_fptr = &*it;
+            arg_ptr = &*it;
             break;
          }
          else
          { // prefix matched but maybe others will match so continue search
             // if another match is found it will trigger the assert below
             YMASSERT(it == EndIt, Error, YM_DAH, "Prefix '{}' is ambiguous", PrefixSV);
-            arg_fptr = &*it;
+            arg_ptr = &*it;
          }
       }
       else if (Cmp < 0)
@@ -387,9 +387,9 @@ auto ym::ArgParser::getArgPtrFromPrefix(str const Prefix) -> bound<Arg>
       }
    }
 
-   YMASSERT(arg_fptr, Error, YM_DAH, "Prefix '{}' doesn't match any handlers", PrefixSV);
+   YMASSERT(arg_ptr, Error, YM_DAH, "Prefix '{}' doesn't match any handlers", PrefixSV);
 
-   return arg_fptr.unwrap();
+   return arg_ptr;
 }
 
 /** getArgPtrFromAbbr
@@ -401,9 +401,9 @@ auto ym::ArgParser::getArgPtrFromPrefix(str const Prefix) -> bound<Arg>
  *
  * @param Abbr -- Abbreviation of argument.
  *
- * @returns bound<Arg> -- Found argument.
+ * @returns Arg * -- Found argument.
  */
-auto ym::ArgParser::getArgPtrFromAbbr(char const Abbr) -> bound<Arg>
+auto ym::ArgParser::getArgPtrFromAbbr(char const Abbr) -> Arg *
 {
    YMASSERT(isValidChar(Abbr), Error, YM_DAH, "Abbr 0x{:x} not valid", Abbr);
 
@@ -498,8 +498,8 @@ auto ym::ArgParser::parseShorthand(str token) -> ParseResult_T
  * @returns ParseResult_T -- Result of the parse.
  */
 auto ym::ArgParser::parseLonghand(
-   bound<Arg> const arg_Ptr,
-   bool       const IsNeg) -> ParseResult_T
+   Arg * const arg_Ptr,
+   bool  const IsNeg) -> ParseResult_T
 {
    auto result = ParseResult_T::Failure; // until told otherwise
 
@@ -555,8 +555,8 @@ auto ym::ArgParser::parseLonghand(
  * @returns ParseResult_T -- Result of the parse.
  */
 auto ym::ArgParser::parseShorthand(
-   bound<Arg> const arg_Ptr,
-   bool       const MightHaveValue) -> ParseResult_T
+   Arg * const arg_Ptr,
+   bool  const MightHaveValue) -> ParseResult_T
 {
    auto result = ParseResult_T::Failure; // until told otherwise
 
@@ -586,9 +586,9 @@ auto ym::ArgParser::parseShorthand(
  *
  * @param Key -- Name of argument.
  *
- * @returns bound<Arg const> -- Found argument, or nullptr if none found.
+ * @returns Arg const * -- Found argument, or nullptr if none found.
  */
-auto ym::ArgParser::get(str const Key) const -> bound<Arg const>
+auto ym::ArgParser::get(str const Key) const -> Arg const *
 {
    auto const BeginIt = _argHandlers.cbegin();
    auto const EndIt   = _argHandlers.cend();
@@ -626,7 +626,7 @@ ym::ArgParser::Arg::Arg(strlit const Name) :
  *
  * @return str -- Requested value.
  */
-auto ym::ArgParser::Arg::getVal(std::size_t const Idx) const -> optstr
+auto ym::ArgParser::Arg::getVal(std::size_t const Idx) const -> char *
 {
    auto retVal = _val;
 

@@ -209,7 +209,9 @@ namespace ym
  * @internal Tests are defined in 2nd grouping below.
  */
 
-using rawstr = char const *;
+using str       = char const *;  // string
+using strlit    = char const[]; // string literal
+
 using uchar  = unsigned char;
 using schar  =   signed char;
 

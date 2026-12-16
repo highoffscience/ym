@@ -78,13 +78,13 @@ public:
    inline void track(
          strlit    const Name,
          T const * const Read_Ptr) {
-      return track(Name, BoundPtr(Read_Ptr));
+      return track(Name, Read_Ptr);
    }
 
    template <typename T>
    void track(
-      strlit            const Name,
-      BoundPtr<T const> const Read_BPtr); // TODO can be noexcept
+      strlit    const Name,
+      T const * const Read_Ptr); // TODO can be noexcept
 
    void acquire(void) noexcept;
    void reset(void) noexcept;
@@ -115,26 +115,26 @@ private:
     *
     * @note This class does *not* own the read pointer.
     */
-   class TrackedValBase : public Nameable_NV<strlit>
+   class TrackedValBase : public Nameable_NV<str>
    {
    public:
       explicit inline TrackedValBase(
-         strlit               const Name,
-         BoundPtr<void const> const Read_BPtr,
-         std::size_t          const Size_bytes);
+         strlit       const Name,
+         void const * const Read_Ptr,
+         std::size_t  const Size_bytes);
 
       virtual ~TrackedValBase(void) = default;
 
       virtual void cloneAt(
-         BoundPtr<void> const val_BPtr,
-         std::size_t    const Size_bytes) const = 0;
+         void *      const val_Ptr,
+         std::size_t const Size_bytes) const = 0;
 
       virtual void toStr(
-         BoundPtr<void const> const Entry_BPtr,
-         std::span<char>            buffer) const = 0;
+         void const * const Entry_Ptr,
+         std::span<char>    buffer) const = 0;
 
-      BoundPtr<void const> const _Read_BPtr;
-      std::size_t          const _Size_bytes;
+      void const * const _Read_Ptr;
+      std::size_t  const _Size_bytes;
 
    protected:
       void toStr_Handler(
@@ -150,16 +150,16 @@ private:
    {
    public:
       explicit inline TrackedVal(
-         strlit               const Name,
-         BoundPtr<void const> const Read_BPtr);
+         strlit       const Name,
+         void const * const Read_Ptr);
 
       virtual void cloneAt(
-         BoundPtr<void> const val_BPtr,
-         std::size_t    const Size_bytes) const override;
+         void *      const val_Ptr,
+         std::size_t const Size_bytes) const override;
 
       virtual void toStr(
-         BoundPtr<void const> const Entry_BPtr,
-         std::span<char>            buffer) const override;
+         void const * const Entry_Ptr,
+         std::span<char>    buffer) const override;
    };
 
    using RawTrackedVal_T = PolyRaw<TrackedValBase, sizeof(TrackedVal<int>)>;
@@ -182,26 +182,26 @@ private:
  *
  * @tparam T -- Data type to add.
  *
- * @param Name      -- Name of variable.
- * @param Read_BPtr -- Pointer to variable to be read.
+ * @param Name     -- Name of variable.
+ * @param Read_Ptr -- Pointer to variable to be read.
  */
 template <typename T>
 void DataLogger::track(
-   strlit            const Name,
-   BoundPtr<T const> const Read_BPtr)
+   strlit    const Name,
+   T const * const Read_Ptr)
 {
-   _trackedVals.emplace_back(std::in_place_type<TrackedVal<T>>, Name, Read_BPtr);
+   _trackedVals.emplace_back(std::in_place_type<TrackedVal<T>>, Name, Read_Ptr);
 }
 
 /**
  * @brief Constructor.
  */
 inline DataLogger::TrackedValBase::TrackedValBase(
-   strlit               const Name,
-   BoundPtr<void const> const Read_BPtr,
-   std::size_t          const Size_bytes) :
+   strlit       const Name,
+   void const * const Read_Ptr,
+   std::size_t  const Size_bytes) :
       Nameable_NV(Name),
-      _Read_BPtr  {Read_BPtr },
+      _Read_Ptr   {Read_Ptr },
       _Size_bytes {Size_bytes}
 { }
 
@@ -210,21 +210,21 @@ inline DataLogger::TrackedValBase::TrackedValBase(
  */
 template <typename T>
 DataLogger::TrackedVal<T>::TrackedVal(
-   strlit               const Name,
-   BoundPtr<void const> const Read_BPtr) :
-      TrackedValBase(Name, Read_BPtr, sizeof(T))
+   strlit       const Name,
+   void const * const Read_BPtr) :
+      TrackedValBase(Name, Read_Ptr, sizeof(T))
 { }
 
 /**
  * @brief Clones class at specified location (copy idiom for polymorphic types).
  *
- * @param val_BPtr   -- Pointer to variable to bbe tracked.
+ * @param val_Ptr   -- Pointer to variable to bbe tracked.
  * @param Size_bytes -- Size of variable in bytes.
  */
 template <typename T>
 void DataLogger::TrackedVal<T>::cloneAt(
-   BoundPtr<void> const val_BPtr,
-   std::size_t    const Size_bytes) const
+   void *      const val_Ptr,
+   std::size_t const Size_bytes) const
 {
    YMASSERT(sizeof(*this) <= Size_bytes, Error, YM_DAH,
       "Not enough room to clone (obj {} bytes, buffer {} bytes)",
@@ -242,8 +242,8 @@ void DataLogger::TrackedVal<T>::cloneAt(
  */
 template <typename T>
 void DataLogger::TrackedVal<T>::toStr(
-   BoundPtr<void const> const Entry_BPtr,
-   std::span<char>            buffer) const
+   void const * const Entry_Ptr,
+   std::span<char>    buffer) const
 {
    toStr_Handler(buffer, fmt::make_format_args(*static_cast<T const *>(Entry_BPtr.get())));
 }
