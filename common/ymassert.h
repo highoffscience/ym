@@ -132,7 +132,7 @@ class ymassert_Base : public std::exception
 public:
 
 #if (YM_EXCEPTIONS_ENABLED)
-   virtual rawstr what(void) const noexcept override;
+   virtual str what(void) const noexcept override;
    static inline void defaultYesExceptHandler(auto const & E) { throw E; }
 #else // exceptions disabled
    rawstr what(void) const noexcept;
@@ -175,7 +175,7 @@ public:
     */
    template <typename... Args_T>
    inline void write(
-      rawstr const Format,
+      str const    Format,
       Args_T &&... args) noexcept {
          write_Helper(Format, fmt::make_format_args(args...));
    }
@@ -189,7 +189,7 @@ public:
     * @param args   -- Arguments.
     */
    void write_Helper(
-      rawstr const     Format,
+      str const        Format,
       fmt::format_args args) noexcept;
 
 private:

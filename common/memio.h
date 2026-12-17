@@ -87,7 +87,7 @@ protected:
    /// @brief CV qualifier of storage pointed to by buffer.
    enum class Qualifier_T
    {
-      NonConst,
+      Mutable,
       Const
    };
 
@@ -114,7 +114,7 @@ protected:
             MemIO::getNullMemResource()),
          _Ptr    {buffer_Ptr},
          _Size   {   Size   },
-         _nUsers {getNUsers(Qualifier_T::NonConst)}
+         _nUsers {getNUsers(Qualifier_T::Mutable)}
    { }
 
    explicit constexpr StackBuffer_Base(
@@ -156,7 +156,7 @@ public:
    }
    template <typename T>
    requires (std::is_array_v<T>)
-   constexprT const * get(void) const noexcept {
+   constexpr T const * get(void) const noexcept {
       return (_Size >= sizeof(T)) ? std::start_lifetime_as_array<T>(_Ptr, _Size) : nullptr;
    }
    /// @}
@@ -196,7 +196,7 @@ private:
    constexpr std::size_t getNUsers(Qualifier_T const Q) {
       if (Q == Qualifier_T::Const) {
          return MultiUser_Init;
-      } else {
+      } else { // Qualifier_T::Mutable
          return SingleUser_Unclaimed;
       }
    }

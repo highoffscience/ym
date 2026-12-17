@@ -106,12 +106,13 @@
  */
 
 /**
- * @name Big Five Declaration Deletion Macros.
  * @{
- *
- * @brief Helper macros for the "the big five".
+ * @brief Helper deletion macros for the "the big five".
  *
  * - [Reference Guide](https://en.cppreference.com/w/cpp/language/rule_of_three).
+ *
+ * @note We don't provide "default" macros because of the maybe use of inline/noexcept. Let the user
+ *       decide what to do.
  *
  * @param ClassName_ -- Class name.
  *
@@ -198,9 +199,7 @@ namespace ym
 {
 
 /**
- * @name Global Primitives & User Defined Literals.
  * @{
- *
  * @brief Typedefs for primitive data types.
  *
  * - The static_asserts for the higher precision floating point defines
@@ -305,7 +304,7 @@ constexpr auto ym_getNBits(void) noexcept
  * @test Shall return true when passed an empty string.
  * @test Shall return false when passed the string "Torchic".
  */
-constexpr auto ym_empty(rawstr const S) noexcept
+constexpr auto ym_empty(str const S) noexcept
 {
    return
       ( S == nullptr) || // if null
@@ -315,9 +314,7 @@ constexpr auto ym_empty(rawstr const S) noexcept
 // ----------------------------------------------------------------------------
 
 /**
- * @name Global Primitives & User Defined Literals.
  * @{
- *
  * @brief Defines a set of user-defined literals for commonly used types.
  *
  * - [Reference Guide](https://en.cppreference.com/w/cpp/language/user_literal).

@@ -160,7 +160,7 @@ requires (
  * @test Shall ?
  */
 template <typename T>
-requires (!std::is_member_function_pointer_v<T>)
+requires (std::is_member_function_pointer_v<T> == false)
 union PtrInt_T
 {
    T            * _ptr_val{nullptr};
